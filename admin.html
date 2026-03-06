@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Миграпро — админка</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root { --bg:#f4f7fb; --panel:#fff; --line:#d8e2ee; --text:#1f2d3d; --muted:#66758c; --brand:#1f57b5; --accent:#e31f26; --radius:20px; }
+      *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+      .wrap{width:min(1040px,calc(100vw - 32px));margin:24px auto 60px}.hero{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:20px}
+      .title{font-size:clamp(28px,5vw,44px);font-weight:800}.sub{color:var(--muted);margin-top:8px;max-width:56ch;line-height:1.6}.actions{display:flex;gap:10px;flex-wrap:wrap}
+      .btn{border:0;border-radius:999px;padding:13px 18px;font-weight:700;cursor:pointer}.btn-primary{background:linear-gradient(135deg,var(--accent),#ff584d);color:#fff}.btn-secondary{background:#fff;border:1px solid var(--line)}
+      .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 10px 26px rgba(33,65,112,.08)}
+      h2{margin:0 0 14px} label{display:grid;gap:8px;margin-bottom:14px;font-weight:600} input, textarea, select{width:100%;border:1px solid var(--line);border-radius:14px;padding:14px 15px;background:#f8fbff;font:inherit} textarea{min-height:120px;resize:vertical}
+      .small{color:var(--muted);font-size:14px} .sortable{display:grid;gap:10px;padding:0;margin:0;list-style:none}.sortable li{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#f8fbff;border:1px solid var(--line);border-radius:14px}
+      .order-actions{display:flex;gap:8px}.mini{padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer}.fields{display:grid;gap:14px}.field-group{padding:14px;border:1px solid var(--line);border-radius:16px;background:#fbfdff}
+      @media(max-width:900px){.grid{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <div class="title">Админка тестового проекта</div>
+          <div class="sub">Редактирование текста, meta description и порядка блоков без кода. Данные сохраняются в localStorage браузера — этого достаточно для демонстрации логики CMS на тестовом.</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-secondary" href="index.html">Открыть сайт</a>
+          <button class="btn btn-primary" id="saveBtn">Сохранить изменения</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>SEO и основные поля</h2>
+          <label>
+            Meta description
+            <textarea id="metaDescription"></textarea>
+          </label>
+          <div class="fields" id="fields"></div>
+        </section>
+
+        <aside class="panel">
+          <h2>Порядок блоков</h2>
+          <p class="small">Меняйте порядок секций страницы кнопками вверх/вниз.</p>
+          <ul class="sortable" id="orderList"></ul>
+          <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
+          <div style="display:grid;gap:12px">
+            <button class="btn btn-secondary" id="resetBtn">Сбросить к исходному варианту</button>
+            <div class="small">Для реального проекта эту логику можно быстро перенести на WordPress, Django admin или headless CMS.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <script>
+      const STORAGE_KEY = 'migrapro-content-v1';
+      const defaultData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+      const seed = defaultData || {
+        metaDescription: 'Миграционные услуги в Москве и Московской области: консультации, оформление РВП, ВНЖ, гражданства и трудовых документов.',
+        order: ['hero','services','online','benefits','catalog','form'],
+        fields: {
+          brandTitle:'МИГРАПРО', brandSubtitle:'Российское миграционное агентство', phone:'+7 (495) 154-33-85', topbarCta:'Бесплатная консультация', heroEyebrow:'Миграционные услуги в Москве и Московской области', heroTitle:'Помогаем иностранным гражданам в оформлении квоты на РВП, РВПО, ВНЖ, гражданства РФ', heroText:'Консультации, юридическое сопровождение и государственные онлайн-сервисы для иностранных граждан и организаций.', heroCtaPrimary:'Задать вопрос', heroCtaSecondary:'Узнать подробнее', heroFeature1:'Опытные специалисты', heroFeature2:'Комплексная юридическая поддержка', heroFeature3:'Гарантия правильности оформления', servicesEyebrow:'Профессиональное сопровождение на всех этапах', servicesTitle:'Услуги для иностранных граждан и организаций', onlineTitle:'Государственные онлайн-сервисы для иностранных граждан', onlineText:'Проверяйте статус документов и получайте важную информацию через удобные сервисы.', catalogTitle:'Услуги по миграционным вопросам', formTitle:'Заполните форму обратной связи', formText:'Мы свяжемся с вами, уточним задачу и подскажем следующий шаг.', footerText:'Миграционные услуги в Москве и Московской области. Помогаем с оформлением документов, консультируем и сопровождаем на всех этапах.', footerPhone:'+7 (495) 154-33-85', footerHours:'пн–пт: 09:00–18:00', footerAddress:'Московская область, Одинцовский р-н, п. Новоивановское, ул. Калинина 8'
+        }
+      };
+      const fieldLabels = {
+        brandTitle:'Название бренда', brandSubtitle:'Подзаголовок бренда', phone:'Телефон в шапке', topbarCta:'Текст CTA в шапке', heroEyebrow:'Hero eyebrow', heroTitle:'Hero заголовок', heroText:'Hero текст', heroCtaPrimary:'Hero кнопка 1', heroCtaSecondary:'Hero кнопка 2', heroFeature1:'Hero преимущество 1', heroFeature2:'Hero преимущество 2', heroFeature3:'Hero преимущество 3', servicesEyebrow:'Подзаголовок секции услуг', servicesTitle:'Заголовок секции услуг', onlineTitle:'Заголовок онлайн-сервисов', onlineText:'Описание онлайн-сервисов', catalogTitle:'Заголовок каталога', formTitle:'Заголовок формы', formText:'Текст формы', footerText:'Текст в футере', footerPhone:'Телефон в футере', footerHours:'Часы работы', footerAddress:'Адрес'
+      };
+      let state = JSON.parse(JSON.stringify(seed));
+      const meta = document.getElementById('metaDescription');
+      const fieldsWrap = document.getElementById('fields');
+      const orderList = document.getElementById('orderList');
+      function renderFields(){
+        meta.value = state.metaDescription;
+        fieldsWrap.innerHTML = '';
+        Object.entries(state.fields).forEach(([key, value]) => {
+          const node = document.createElement('label');
+          node.className = 'field-group';
+          node.innerHTML = `<span>${fieldLabels[key] || key}</span><textarea data-key="${key}">${value}</textarea>`;
+          fieldsWrap.appendChild(node);
+        });
+      }
+      function move(index, dir){
+        const next = index + dir;
+        if(next < 0 || next >= state.order.length) return;
+        [state.order[index], state.order[next]] = [state.order[next], state.order[index]];
+        renderOrder();
+      }
+      function renderOrder(){
+        orderList.innerHTML = '';
+        state.order.forEach((item, index) => {
+          const li = document.createElement('li');
+          li.innerHTML = `<strong>${item}</strong><div class="order-actions"><button class="mini" data-move="-1" data-index="${index}">↑</button><button class="mini" data-move="1" data-index="${index}">↓</button></div>`;
+          orderList.appendChild(li);
+        });
+      }
+      renderFields(); renderOrder();
+      fieldsWrap.addEventListener('input', (e)=>{ if(e.target.dataset.key) state.fields[e.target.dataset.key] = e.target.value; });
+      meta.addEventListener('input', ()=> state.metaDescription = meta.value);
+      orderList.addEventListener('click', (e)=>{ const btn = e.target.closest('[data-index]'); if(!btn) return; move(Number(btn.dataset.index), Number(btn.dataset.move)); });
+      document.getElementById('saveBtn').addEventListener('click', ()=>{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); alert('Изменения сохранены. Откройте index.html для проверки.'); });
+      document.getElementById('resetBtn').addEventListener('click', ()=>{ localStorage.removeItem(STORAGE_KEY); location.reload(); });
+    </script>
+  </body>
+</html>
